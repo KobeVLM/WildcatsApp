@@ -134,8 +134,8 @@ export function ClaimManagementPage({
                   label={claim.status}
                   size="small"
                   sx={{
-                    bgcolor: claim.status === 'pending' ? '#fef3c7' : claim.status === 'approved' ? '#dcfce7' : '#fee2e2',
-                    color: claim.status === 'pending' ? '#d97706' : claim.status === 'approved' ? '#16a34a' : '#dc2626',
+                    bgcolor: normalizeStatus(claim.status) === 'pending' ? '#fef3c7' : normalizeStatus(claim.status) === 'approved' ? '#dcfce7' : '#fee2e2',
+                    color: normalizeStatus(claim.status) === 'pending' ? '#d97706' : normalizeStatus(claim.status) === 'approved' ? '#16a34a' : '#dc2626',
                     fontWeight: 500,
                     borderRadius: 1,
                     textTransform: 'capitalize'
@@ -209,7 +209,7 @@ export function ClaimManagementPage({
           </Box>
 
           {/* Rejection Reason (if rejected) */}
-          {claim.status === 'rejected' && claim.rejectionReason && (
+          {normalizeStatus(claim.status) === 'rejected' && claim.rejectionReason && (
             <Box sx={{ mb: 3, p: 2, bgcolor: '#fee2e2', borderRadius: 1 }}>
               <Typography variant="subtitle2" sx={{ color: '#dc2626', fontWeight: 600, mb: 0.5 }}>
                 Rejection Reason:
@@ -221,30 +221,58 @@ export function ClaimManagementPage({
           )}
 
           {/* Actions */}
-          {claim.status === 'pending' && (
+          {normalizeStatus(claim.status) === 'pending' && (
             <Box sx={{ display: 'flex', gap: 2 }}>
               <Button
                 variant="outlined"
-                startIcon={<Eye size={18} />}
+                startIcon={<Eye size={16} />}
                 onClick={() => handleViewDetails(claim)}
-                sx={{ color: '#737373', borderColor: '#e5e5e5', textTransform: 'none' }}
+                sx={{
+                  color: '#800020',
+                  borderColor: 'rgba(128,0,32,0.5)',
+                  textTransform: 'none',
+                  fontWeight: 500,
+                  borderRadius: 2,
+                  px: 2,
+                  '&:hover': {
+                    borderColor: '#800020',
+                    bgcolor: 'rgba(128,0,32,0.04)'
+                  }
+                }}
               >
                 View Details
               </Button>
               <Button
                 variant="contained"
-                startIcon={<CheckCircle size={18} />}
+                startIcon={<CheckCircle size={16} />}
                 onClick={() => onApproveClaim(claim.id)}
-                sx={{ bgcolor: '#16a34a', '&:hover': { bgcolor: '#15803d' }, textTransform: 'none' }}
+                sx={{
+                  bgcolor: '#16a34a',
+                  color: 'white',
+                  textTransform: 'none',
+                  fontWeight: 500,
+                  borderRadius: 2,
+                  px: 2,
+                  boxShadow: '0px 3px 1px -2px rgba(0,0,0,0.2), 0px 2px 2px 0px rgba(0,0,0,0.14), 0px 1px 5px 0px rgba(0,0,0,0.12)',
+                  '&:hover': { bgcolor: '#15803d' }
+                }}
               >
                 Approve
               </Button>
               <Button
-                variant="outlined"
-                color="error"
-                startIcon={<XCircle size={18} />}
+                variant="contained"
+                startIcon={<XCircle size={16} />}
                 onClick={() => handleReject(claim)}
-                sx={{ textTransform: 'none' }}
+                sx={{
+                  bgcolor: '#dc2626',
+                  color: 'white',
+                  textTransform: 'none',
+                  fontWeight: 500,
+                  borderRadius: 2,
+                  px: 2,
+                  boxShadow: '0px 3px 1px -2px rgba(0,0,0,0.2), 0px 2px 2px 0px rgba(0,0,0,0.14), 0px 1px 5px 0px rgba(0,0,0,0.12)',
+                  '&:hover': { bgcolor: '#b91c1c' }
+                }}
               >
                 Reject
               </Button>
@@ -282,8 +310,8 @@ export function ClaimManagementPage({
                 {item.type === 'lost' ? 'Lost' : 'Found'}
               </Box>
               <Box sx={{
-                bgcolor: claim.status === 'pending' ? '#f59e0b' : claim.status === 'approved' ? '#16a34a' : '#dc2626',
-                color: claim.status === 'pending' ? 'rgba(0,0,0,0.87)' : 'white',
+                bgcolor: normalizeStatus(claim.status) === 'pending' ? '#f59e0b' : normalizeStatus(claim.status) === 'approved' ? '#16a34a' : '#dc2626',
+                color: normalizeStatus(claim.status) === 'pending' ? 'rgba(0,0,0,0.87)' : 'white',
                 borderRadius: 1.5,
                 px: 1,
                 py: 0.5,
@@ -316,7 +344,7 @@ export function ClaimManagementPage({
         </Box>
 
         {/* Status Box */}
-        {claim.status === 'pending' && (
+        {normalizeStatus(claim.status) === 'pending' && (
           <Box sx={{ bgcolor: '#fef3c7', p: 2 }}>
             <Box sx={{ display: 'flex', gap: 0.5 }}>
               <Typography sx={{ fontSize: 14, fontWeight: 'bold', color: '#92400e' }}>
@@ -329,7 +357,7 @@ export function ClaimManagementPage({
           </Box>
         )}
 
-        {claim.status === 'approved' && (
+        {normalizeStatus(claim.status) === 'approved' && (
           <Box sx={{ bgcolor: '#dcfce7', p: 2 }}>
             <Typography sx={{ fontSize: 14, fontWeight: 'bold', color: '#16a34a', mb: 0.5 }}>
               Your claim has been approved!
@@ -345,7 +373,7 @@ export function ClaimManagementPage({
           </Box>
         )}
 
-        {claim.status === 'rejected' && (
+        {normalizeStatus(claim.status) === 'rejected' && (
           <Box sx={{ bgcolor: '#fee2e2', p: 2 }}>
             <Typography sx={{ fontSize: 14, fontWeight: 'bold', color: '#dc2626', mb: 0.5 }}>
               Your claim was rejected
@@ -526,88 +554,130 @@ export function ClaimManagementPage({
       </Dialog>
 
       {/* Details Dialog */}
-      <Dialog open={detailsDialogOpen} onClose={() => setDetailsDialogOpen(false)} maxWidth="md" fullWidth>
-        <DialogTitle>Claim Details</DialogTitle>
-        <DialogContent>
-          {selectedClaim && (
-            <Box sx={{ display: 'flex', gap: 3, flexDirection: { xs: 'column', md: 'row' } }}>
-              {/* Item Details */}
-              <Box sx={{ flex: 1 }}>
-                <Typography variant="h6" gutterBottom>
-                  Item Information
-                </Typography>
-                {(() => {
-                  const item = getItemForClaim(selectedClaim);
-                  if (!item) return <Typography>Item not found</Typography>;
-                  return (
-                    <ItemCard item={item} onClaim={() => { }} showClaimButton={false} />
-                  );
-                })()}
-              </Box>
+      <Dialog
+        open={detailsDialogOpen}
+        onClose={() => setDetailsDialogOpen(false)}
+        maxWidth="md"
+        fullWidth
+        PaperProps={{
+          sx: {
+            borderRadius: 2,
+            boxShadow: '0px 11px 15px -7px rgba(0,0,0,0.2), 0px 24px 38px 3px rgba(0,0,0,0.14), 0px 9px 46px 8px rgba(0,0,0,0.12)'
+          }
+        }}
+      >
+        <DialogTitle sx={{ fontSize: 20, fontWeight: 500, color: '#1a1a1a', p: 3, pb: 2 }}>
+          Claim Details
+        </DialogTitle>
+        <DialogContent sx={{ p: 3 }}>
+          {selectedClaim && (() => {
+            const item = getItemForClaim(selectedClaim);
+            if (!item) return <Typography>Item not found</Typography>;
 
-              {/* Claim Details */}
-              <Box sx={{ flex: 1 }}>
-                <Typography variant="h6" gutterBottom>
-                  Claim Information
+            return (
+              <Box>
+                {/* Item Name */}
+                <Typography sx={{ fontSize: 20, fontWeight: 500, color: '#800020', mb: 0.5 }}>
+                  {item.name}
                 </Typography>
-                <Card variant="outlined">
-                  <CardContent>
+                <Typography sx={{ fontSize: 14, color: '#737373', mb: 2 }}>
+                  {item.description}
+                </Typography>
+
+                <Divider sx={{ mb: 3 }} />
+
+                {/* Details Grid */}
+                <Grid container spacing={3} sx={{ mb: 3 }}>
+                  {/* Column 1 */}
+                  <Grid item xs={12} md={4}>
                     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                       <Box>
-                        <Typography variant="caption" color="text.secondary">
-                          Claimant
+                        <Typography sx={{ fontSize: 14, fontWeight: 'bold', color: '#1a1a1a' }}>
+                          Category:
                         </Typography>
-                        <Typography variant="body1">{selectedClaim.claimantName}</Typography>
-                        <Typography variant="body2" color="text.secondary">
+                        <Typography sx={{ fontSize: 14, color: '#1a1a1a' }}>
+                          {item.category}
+                        </Typography>
+                      </Box>
+                      <Box>
+                        <Typography sx={{ fontSize: 14, fontWeight: 'bold', color: '#1a1a1a' }}>
+                          Location:
+                        </Typography>
+                        <Typography sx={{ fontSize: 14, color: '#1a1a1a' }}>
+                          {item.location}
+                        </Typography>
+                      </Box>
+                      <Box>
+                        <Typography sx={{ fontSize: 14, fontWeight: 'bold', color: '#1a1a1a' }}>
+                          Date:
+                        </Typography>
+                        <Typography sx={{ fontSize: 14, color: '#1a1a1a' }}>
+                          {new Date(item.dateReported).toLocaleDateString()}
+                        </Typography>
+                      </Box>
+                    </Box>
+                  </Grid>
+
+                  {/* Column 2 */}
+                  <Grid item xs={12} md={8}>
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                      <Box>
+                        <Typography sx={{ fontSize: 14, fontWeight: 'bold', color: '#1a1a1a' }}>
+                          Claimant:
+                        </Typography>
+                        <Typography sx={{ fontSize: 14, color: '#1a1a1a' }}>
+                          {selectedClaim.claimantName}
+                        </Typography>
+                      </Box>
+                      <Box>
+                        <Typography sx={{ fontSize: 14, fontWeight: 'bold', color: '#1a1a1a' }}>
+                          Email:
+                        </Typography>
+                        <Typography sx={{ fontSize: 14, color: '#1a1a1a' }}>
                           {selectedClaim.claimantEmail}
                         </Typography>
                       </Box>
                       <Box>
-                        <Typography variant="caption" color="text.secondary">
-                          Contact Information
+                        <Typography sx={{ fontSize: 14, fontWeight: 'bold', color: '#1a1a1a' }}>
+                          Contact:
                         </Typography>
-                        <Typography variant="body1">{selectedClaim.contactInfo}</Typography>
-                      </Box>
-                      <Box>
-                        <Typography variant="caption" color="text.secondary">
-                          Verification Answer
+                        <Typography sx={{ fontSize: 14, color: '#1a1a1a' }}>
+                          {selectedClaim.contactInfo}
                         </Typography>
-                        <Typography variant="body1">{selectedClaim.answer}</Typography>
-                      </Box>
-                      <Box>
-                        <Typography variant="caption" color="text.secondary">
-                          Submitted
-                        </Typography>
-                        <Typography variant="body1">
-                          {new Date(selectedClaim.createdAt).toLocaleString()}
-                        </Typography>
-                      </Box>
-                      <Box>
-                        <Typography variant="caption" color="text.secondary">
-                          Status
-                        </Typography>
-                        <Box sx={{ mt: 0.5 }}>
-                          <Chip
-                            label={selectedClaim.status}
-                            color={
-                              selectedClaim.status === 'pending'
-                                ? 'warning'
-                                : selectedClaim.status === 'approved'
-                                  ? 'success'
-                                  : 'error'
-                            }
-                          />
-                        </Box>
                       </Box>
                     </Box>
-                  </CardContent>
-                </Card>
+                  </Grid>
+                </Grid>
+
+                <Divider sx={{ mb: 3 }} />
+
+                {/* Verification Answer */}
+                <Box>
+                  <Typography sx={{ fontSize: 14, fontWeight: 'bold', color: '#1a1a1a', mb: 1 }}>
+                    Verification Answer:
+                  </Typography>
+                  <Box sx={{ bgcolor: '#f5f5f5', p: 2, borderRadius: 1 }}>
+                    <Typography sx={{ fontSize: 14, color: '#1a1a1a' }}>
+                      {selectedClaim.answer}
+                    </Typography>
+                  </Box>
+                </Box>
               </Box>
-            </Box>
-          )}
+            );
+          })()}
         </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setDetailsDialogOpen(false)}>Close</Button>
+        <DialogActions sx={{ p: 3, pt: 0, justifyContent: 'center' }}>
+          <Button
+            onClick={() => setDetailsDialogOpen(false)}
+            sx={{
+              color: '#800020',
+              fontWeight: 500,
+              textTransform: 'none',
+              fontSize: 14
+            }}
+          >
+            Close
+          </Button>
         </DialogActions>
       </Dialog>
     </Container>
