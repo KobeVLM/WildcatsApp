@@ -43,6 +43,8 @@ public class Item {
     @Column(nullable = false)
     private LocalDate dateLostOrFound;
 
+    @Lob
+    @Column(columnDefinition = "TEXT")
     private String imageUrl;
 
     @Enumerated(EnumType.STRING)
