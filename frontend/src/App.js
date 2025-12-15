@@ -27,18 +27,19 @@ import { ClaimManagementPage } from './components/pages/ClaimManagementPage';
 
 function AppContent() {
   const { user, isAuthenticated, isAdmin, login, register, logout } = useAuth();
-  
+
   const [showWelcome, setShowWelcome] = useState(true);
   const [authView, setAuthView] = useState('login');
   const [currentPage, setCurrentPage] = useState('home');
-  
+
   // Data states
   const [items, setItems] = useState([]);
   const [claims, setClaims] = useState([]);
+  const [myClaims, setMyClaims] = useState([]);
   const [notifications, setNotifications] = useState([]);
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(false);
-  
+
   // Claim dialog state
   const [claimDialogOpen, setClaimDialogOpen] = useState(false);
   const [selectedItem, setSelectedItem] = useState(null);
@@ -49,7 +50,7 @@ function AppContent() {
       // Fetch public (ACTIVE) items
       const publicItems = await itemsService.getAll();
       let allItems = Array.isArray(publicItems) ? publicItems : [];
-      
+
       // If admin, also fetch pending items
       if (isAdmin) {
         try {
@@ -61,19 +62,23 @@ function AppContent() {
           console.error('Failed to fetch pending items:', err);
         }
       }
-      
+
       setItems(allItems);
     } catch (error) {
       console.error('Failed to fetch items:', error);
     }
   }, [isAdmin]);
 
-  // Fetch claims on my items
+  // Fetch claims
   const fetchClaims = useCallback(async () => {
     if (!isAuthenticated) return;
     try {
-      const data = await claimsService.getClaimsOnMyItems();
-      setClaims(Array.isArray(data) ? data : []);
+      const [claimsOnMyItems, myOwnClaims] = await Promise.all([
+        claimsService.getClaimsOnMyItems(),
+        claimsService.getMyClaims()
+      ]);
+      setClaims(Array.isArray(claimsOnMyItems) ? claimsOnMyItems : []);
+      setMyClaims(Array.isArray(myOwnClaims) ? myOwnClaims : []);
     } catch (error) {
       console.error('Failed to fetch claims:', error);
     }
@@ -329,7 +334,7 @@ function AppContent() {
   );
 
   const pendingClaimsOnMyItems = useMemo(
-    () => claims.filter((claim) => claim.status === 'PENDING').length,
+    () => claims.filter((claim) => claim.status?.toUpperCase() === 'PENDING').length,
     [claims]
   );
 
@@ -407,6 +412,7 @@ function AppContent() {
             userEmail={user?.email}
             items={items}
             claims={claims}
+            myClaims={myClaims}
             onApproveClaim={handleApproveClaim}
             onRejectClaim={handleRejectClaim}
             onMarkAsReturned={handleMarkAsReturned}

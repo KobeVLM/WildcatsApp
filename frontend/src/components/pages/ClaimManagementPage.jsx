@@ -14,42 +14,57 @@ import DialogTitle from '@mui/material/DialogTitle';
 import DialogContent from '@mui/material/DialogContent';
 import DialogActions from '@mui/material/DialogActions';
 import TextField from '@mui/material/TextField';
+import Divider from '@mui/material/Divider';
 import Alert from '@mui/material/Alert';
 import { ItemCard } from './ItemCard';
 import {
-  ClipboardList,
   CheckCircle,
   XCircle,
   Clock,
   MessageCircle,
   User as UserIcon,
-  Calendar,
   Phone,
+  MapPin,
+  Tag,
+  Mail,
+  Calendar,
+  Eye,
+  AlertCircle
 } from 'lucide-react';
 
 export function ClaimManagementPage({
   userEmail,
   items,
-  claims,
+  claims, // Claims on my items (incoming)
+  myClaims, // Claims I've made (outgoing)
   onApproveClaim,
   onRejectClaim,
   onMarkAsReturned,
 }) {
-  const [activeTab, setActiveTab] = useState(0);
+  const [mainTab, setMainTab] = useState(0); // 0: Claims on My Items, 1: My Claims
+  const [incomingTab, setIncomingTab] = useState(0); // 0: Pending, 1: Approved, 2: Rejected
+  const [outgoingTab, setOutgoingTab] = useState(0); // 0: Pending, 1: Approved, 2: Rejected
   const [selectedClaim, setSelectedClaim] = useState(null);
   const [rejectDialogOpen, setRejectDialogOpen] = useState(false);
   const [rejectReason, setRejectReason] = useState('');
   const [detailsDialogOpen, setDetailsDialogOpen] = useState(false);
 
-  // Get claims for items reported by the current user
-  const myItemsClaims = claims.filter((claim) => {
-    const item = items.find((i) => i.id === claim.itemId);
-    return item?.reportedBy === userEmail;
-  });
+  // --- Claims on My Items Logic ---
+  // The backend already filters claims on my items, so no need to re-filter here
+  // Just use the claims prop directly (which comes from getClaimsOnMyItems API)
+  const myItemsClaims = claims;
 
-  const pendingClaims = myItemsClaims.filter((c) => c.status === 'pending');
-  const approvedClaims = myItemsClaims.filter((c) => c.status === 'approved');
-  const rejectedClaims = myItemsClaims.filter((c) => c.status === 'rejected');
+  // Helper function to normalize status comparison (backend sends UPPERCASE)
+  const normalizeStatus = (status) => status?.toLowerCase() || '';
+
+  const incomingPending = myItemsClaims.filter((c) => normalizeStatus(c.status) === 'pending');
+  const incomingApproved = myItemsClaims.filter((c) => normalizeStatus(c.status) === 'approved');
+  const incomingRejected = myItemsClaims.filter((c) => normalizeStatus(c.status) === 'rejected');
+
+  // --- My Claims Logic ---
+  const outgoingPending = myClaims.filter((c) => normalizeStatus(c.status) === 'pending');
+  const outgoingApproved = myClaims.filter((c) => normalizeStatus(c.status) === 'approved');
+  const outgoingRejected = myClaims.filter((c) => normalizeStatus(c.status) === 'rejected');
 
   const getItemForClaim = (claim) => {
     return items.find((i) => i.id === claim.itemId);
@@ -75,450 +90,526 @@ export function ClaimManagementPage({
     setDetailsDialogOpen(true);
   };
 
-  const renderClaimCard = (claim) => {
+  // Custom Tab Panel
+  function CustomTabPanel(props) {
+    const { children, value, index, ...other } = props;
+    return (
+      <div
+        role="tabpanel"
+        hidden={value !== index}
+        id={`simple-tabpanel-${index}`}
+        aria-labelledby={`simple-tab-${index}`}
+        {...other}
+      >
+        {value === index && <Box sx={{ py: 3 }}>{children}</Box>}
+      </div>
+    );
+  }
+
+  const renderIncomingClaimCard = (claim) => {
     const item = getItemForClaim(claim);
     if (!item) return null;
 
     return (
-      <Card key={claim.id} sx={{ mb: 2 }}>
-        <CardContent>
-          <Box sx={{ display: 'flex', gap: 3, flexDirection: { xs: 'column', sm: 'row' } }}>
-            {/* Item Preview */}
-            <Box sx={{ flexShrink: 0, width: { xs: '100%', sm: 128 } }}>
-              <Box
-                sx={{
-                  width: '100%',
-                  height: 128,
-                  bgcolor: '#f8f8f8',
-                  borderRadius: 2,
-                  overflow: 'hidden',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}
-              >
-                {item.imageUrl ? (
-                  <Box
-                    component="img"
-                    src={item.imageUrl}
-                    alt={item.name}
-                    sx={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                  />
-                ) : (
-                  <Typography sx={{ fontSize: '2.5rem' }}>📦</Typography>
-                )}
+      <Card key={claim.id} sx={{ mb: 3, border: '1px solid #e5e5e5', boxShadow: 'none', borderRadius: 2 }}>
+        <CardContent sx={{ p: 3 }}>
+          {/* Header */}
+          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 2 }}>
+            <Box>
+              <Typography variant="h6" sx={{ fontWeight: 500, color: '#1a1a1a', mb: 1 }}>
+                {item.name}
+              </Typography>
+              <Box sx={{ display: 'flex', gap: 1 }}>
+                <Chip
+                  label={item.type === 'lost' ? 'Lost' : 'Found'}
+                  size="small"
+                  sx={{
+                    bgcolor: item.type === 'lost' ? '#fee2e2' : '#dcfce7',
+                    color: item.type === 'lost' ? '#dc2626' : '#16a34a',
+                    fontWeight: 500,
+                    borderRadius: 1
+                  }}
+                />
+                <Chip
+                  label={claim.status}
+                  size="small"
+                  sx={{
+                    bgcolor: claim.status === 'pending' ? '#fef3c7' : claim.status === 'approved' ? '#dcfce7' : '#fee2e2',
+                    color: claim.status === 'pending' ? '#d97706' : claim.status === 'approved' ? '#16a34a' : '#dc2626',
+                    fontWeight: 500,
+                    borderRadius: 1,
+                    textTransform: 'capitalize'
+                  }}
+                />
               </Box>
-            </Box>
-
-            {/* Claim Details */}
-            <Box sx={{ flexGrow: 1 }}>
-              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 1 }}>
-                <Box>
-                  <Typography variant="h6" color="primary">
-                    {item.name}
-                  </Typography>
-                  <Box sx={{ display: 'flex', gap: 1, mt: 0.5 }}>
-                    <Chip
-                      label={item.type}
-                      size="small"
-                      sx={{
-                        bgcolor: item.type === 'lost' ? 'error.main' : 'success.main',
-                        color: 'white',
-                      }}
-                    />
-                    <Chip
-                      label={claim.status}
-                      size="small"
-                      color={
-                        claim.status === 'pending'
-                          ? 'warning'
-                          : claim.status === 'approved'
-                          ? 'success'
-                          : 'error'
-                      }
-                    />
-                  </Box>
-                </Box>
-                <Typography variant="caption" color="text.secondary">
-                  {new Date(claim.createdAt).toLocaleDateString()}
-                </Typography>
-              </Box>
-
-              {/* Claimant Info */}
-              <Box sx={{ mb: 2, p: 1.5, bgcolor: '#f8f8f8', borderRadius: 1 }}>
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
-                  <UserIcon size={16} color="#737373" />
-                  <Typography variant="body2">
-                    <strong>Claimant:</strong> {claim.claimantName}
-                  </Typography>
-                </Box>
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
-                  <Phone size={16} color="#737373" />
-                  <Typography variant="body2">
-                    <strong>Contact:</strong> {claim.contactInfo}
-                  </Typography>
-                </Box>
-                <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1 }}>
-                  <MessageCircle size={16} color="#737373" style={{ marginTop: 2 }} />
-                  <Typography variant="body2">
-                    <strong>Answer:</strong> {claim.answer}
-                  </Typography>
-                </Box>
-              </Box>
-
-              {/* Actions */}
-              {claim.status === 'pending' && (
-                <Box sx={{ display: 'flex', gap: 1 }}>
-                  <Button
-                    variant="contained"
-                    size="small"
-                    startIcon={<CheckCircle size={16} />}
-                    onClick={() => onApproveClaim(claim.id)}
-                    sx={{ bgcolor: '#16a34a', '&:hover': { bgcolor: '#15803d' } }}
-                  >
-                    Approve
-                  </Button>
-                  <Button
-                    variant="contained"
-                    color="error"
-                    size="small"
-                    startIcon={<XCircle size={16} />}
-                    onClick={() => handleReject(claim)}
-                  >
-                    Reject
-                  </Button>
-                  <Button
-                    variant="outlined"
-                    size="small"
-                    onClick={() => handleViewDetails(claim)}
-                  >
-                    View Details
-                  </Button>
-                </Box>
-              )}
-
-              {claim.status === 'approved' && (
-                <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
-                  <Alert severity="success" sx={{ py: 0.5 }}>
-                    Claim approved! Contact the claimant to arrange item handover.
-                  </Alert>
-                  {item.status !== 'claimed' && (
-                    <Button
-                      variant="contained"
-                      size="small"
-                      onClick={() => onMarkAsReturned(item.id)}
-                    >
-                      Mark as Returned
-                    </Button>
-                  )}
-                </Box>
-              )}
-
-              {claim.status === 'rejected' && claim.rejectionReason && (
-                <Alert severity="error" sx={{ py: 0.5 }}>
-                  <strong>Rejection reason:</strong> {claim.rejectionReason}
-                </Alert>
-              )}
             </Box>
           </Box>
+
+          {/* Details Grid */}
+          <Grid container spacing={4} sx={{ mb: 3 }}>
+            {/* Column 1: Claimant Info */}
+            <Grid item xs={12} md={6}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+                  <UserIcon size={18} color="#737373" />
+                  <Typography variant="body2" color="text.primary">
+                    <span style={{ color: '#737373' }}>Claimant:</span> {claim.claimantName}
+                  </Typography>
+                </Box>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+                  <Mail size={18} color="#737373" />
+                  <Typography variant="body2" color="text.primary">
+                    {claim.claimantEmail}
+                  </Typography>
+                </Box>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+                  <Calendar size={18} color="#737373" />
+                  <Typography variant="body2" color="text.primary">
+                    <span style={{ color: '#737373' }}>Claimed:</span> {new Date(claim.createdAt).toLocaleDateString()}
+                  </Typography>
+                </Box>
+              </Box>
+            </Grid>
+
+            {/* Column 2: Item Info */}
+            <Grid item xs={12} md={6}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+                  <Tag size={18} color="#737373" />
+                  <Typography variant="body2" color="text.primary">
+                    {item.category || 'Uncategorized'}
+                  </Typography>
+                </Box>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+                  <MapPin size={18} color="#737373" />
+                  <Typography variant="body2" color="text.primary">
+                    {item.location}
+                  </Typography>
+                </Box>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+                  <Phone size={18} color="#737373" />
+                  <Typography variant="body2" color="text.primary">
+                    {claim.contactInfo}
+                  </Typography>
+                </Box>
+              </Box>
+            </Grid>
+          </Grid>
+
+          <Divider sx={{ my: 2 }} />
+
+          {/* Verification Answer */}
+          <Box sx={{ mb: 3 }}>
+            <Typography variant="subtitle2" sx={{ color: '#1a1a1a', fontWeight: 600, mb: 0.5 }}>
+              Verification Answer:
+            </Typography>
+            <Typography variant="body2" color="text.secondary" sx={{ lineHeight: 1.6 }}>
+              "{claim.answer}"
+            </Typography>
+          </Box>
+
+          {/* Rejection Reason (if rejected) */}
+          {claim.status === 'rejected' && claim.rejectionReason && (
+            <Box sx={{ mb: 3, p: 2, bgcolor: '#fee2e2', borderRadius: 1 }}>
+              <Typography variant="subtitle2" sx={{ color: '#dc2626', fontWeight: 600, mb: 0.5 }}>
+                Rejection Reason:
+              </Typography>
+              <Typography variant="body2" color="text.primary">
+                {claim.rejectionReason}
+              </Typography>
+            </Box>
+          )}
+
+          {/* Actions */}
+          {claim.status === 'pending' && (
+            <Box sx={{ display: 'flex', gap: 2 }}>
+              <Button
+                variant="outlined"
+                startIcon={<Eye size={18} />}
+                onClick={() => handleViewDetails(claim)}
+                sx={{ color: '#737373', borderColor: '#e5e5e5', textTransform: 'none' }}
+              >
+                View Details
+              </Button>
+              <Button
+                variant="contained"
+                startIcon={<CheckCircle size={18} />}
+                onClick={() => onApproveClaim(claim.id)}
+                sx={{ bgcolor: '#16a34a', '&:hover': { bgcolor: '#15803d' }, textTransform: 'none' }}
+              >
+                Approve
+              </Button>
+              <Button
+                variant="outlined"
+                color="error"
+                startIcon={<XCircle size={18} />}
+                onClick={() => handleReject(claim)}
+                sx={{ textTransform: 'none' }}
+              >
+                Reject
+              </Button>
+            </Box>
+          )}
         </CardContent>
+      </Card>
+    );
+  };
+
+  const renderOutgoingClaimCard = (claim) => {
+    const item = getItemForClaim(claim);
+    if (!item) return null;
+
+    return (
+      <Card key={claim.id} sx={{ mb: 2, borderRadius: 3, boxShadow: '0px 1px 3px rgba(0,0,0,0.1)', overflow: 'hidden' }}>
+        <Box sx={{ p: 2, pb: 0 }}>
+          {/* Header */}
+          <Box sx={{ mb: 2 }}>
+            <Typography sx={{ fontSize: 20, fontWeight: 500, color: '#800020', mb: 1 }}>
+              {item.name}
+            </Typography>
+            <Box sx={{ display: 'flex', gap: 1 }}>
+              <Box sx={{
+                bgcolor: item.type === 'lost' ? '#dc2626' : '#16a34a',
+                color: 'white',
+                borderRadius: 1.5,
+                px: 1,
+                py: 0.5,
+                fontSize: 13,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center'
+              }}>
+                {item.type === 'lost' ? 'Lost' : 'Found'}
+              </Box>
+              <Box sx={{
+                bgcolor: claim.status === 'pending' ? '#f59e0b' : claim.status === 'approved' ? '#16a34a' : '#dc2626',
+                color: claim.status === 'pending' ? 'rgba(0,0,0,0.87)' : 'white',
+                borderRadius: 1.5,
+                px: 1,
+                py: 0.5,
+                fontSize: 13,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                textTransform: 'capitalize'
+              }}>
+                {claim.status}
+              </Box>
+            </Box>
+          </Box>
+
+          {/* Info */}
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, mb: 2 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <UserIcon size={16} color="#737373" />
+              <Typography sx={{ fontSize: 14, color: '#737373' }}>
+                Owner: {item.reportedBy.split('@')[0]}
+              </Typography>
+            </Box>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <Calendar size={16} color="#737373" />
+              <Typography sx={{ fontSize: 14, color: '#737373' }}>
+                Claimed on: {new Date(claim.createdAt).toLocaleDateString()}
+              </Typography>
+            </Box>
+          </Box>
+        </Box>
+
+        {/* Status Box */}
+        {claim.status === 'pending' && (
+          <Box sx={{ bgcolor: '#fef3c7', p: 2 }}>
+            <Box sx={{ display: 'flex', gap: 0.5 }}>
+              <Typography sx={{ fontSize: 14, fontWeight: 'bold', color: '#92400e' }}>
+                Pending Review:
+              </Typography>
+              <Typography sx={{ fontSize: 14, color: '#92400e' }}>
+                Waiting for owner's approval
+              </Typography>
+            </Box>
+          </Box>
+        )}
+
+        {claim.status === 'approved' && (
+          <Box sx={{ bgcolor: '#dcfce7', p: 2 }}>
+            <Typography sx={{ fontSize: 14, fontWeight: 'bold', color: '#16a34a', mb: 0.5 }}>
+              Your claim has been approved!
+            </Typography>
+            <Box sx={{ display: 'flex', gap: 0.5, flexWrap: 'wrap' }}>
+              <Typography sx={{ fontSize: 14, color: '#737373' }}>
+                Contact the owner at:
+              </Typography>
+              <Typography sx={{ fontSize: 14, fontWeight: 'bold', color: '#737373' }}>
+                {item.reportedBy}
+              </Typography>
+            </Box>
+          </Box>
+        )}
+
+        {claim.status === 'rejected' && (
+          <Box sx={{ bgcolor: '#fee2e2', p: 2 }}>
+            <Typography sx={{ fontSize: 14, fontWeight: 'bold', color: '#dc2626', mb: 0.5 }}>
+              Your claim was rejected
+            </Typography>
+            <Box sx={{ display: 'flex', gap: 0.5 }}>
+              <Typography sx={{ fontSize: 14, color: '#737373' }}>
+                Reason: {claim.rejectionReason || 'No reason provided.'}
+              </Typography>
+            </Box>
+          </Box>
+        )}
       </Card>
     );
   };
 
   return (
     <Container maxWidth="lg" sx={{ py: 4 }}>
-      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-        {/* Header */}
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-          <Box
-            sx={{
-              width: 48,
-              height: 48,
-              bgcolor: 'primary.main',
-              borderRadius: '50%',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
-            <ClipboardList size={24} color="white" />
-          </Box>
-          <Box>
-            <Typography variant="h4" color="primary">
-              Claims Management
-            </Typography>
-            <Typography variant="body1" color="text.secondary">
-              Review claims for your reported items
-            </Typography>
-          </Box>
-        </Box>
-
-        {/* Stats */}
-        <Grid container spacing={2}>
-          <Grid item xs={6} sm={3}>
-            <Card>
-              <CardContent sx={{ textAlign: 'center' }}>
-                <Typography variant="h5" color="primary">
-                  {myItemsClaims.length}
-                </Typography>
-                <Typography variant="body2" color="text.secondary">
-                  Total Claims
-                </Typography>
-              </CardContent>
-            </Card>
-          </Grid>
-          <Grid item xs={6} sm={3}>
-            <Card>
-              <CardContent sx={{ textAlign: 'center' }}>
-                <Typography variant="h5" sx={{ color: '#f59e0b' }}>
-                  {pendingClaims.length}
-                </Typography>
-                <Typography variant="body2" color="text.secondary">
-                  Pending
-                </Typography>
-              </CardContent>
-            </Card>
-          </Grid>
-          <Grid item xs={6} sm={3}>
-            <Card>
-              <CardContent sx={{ textAlign: 'center' }}>
-                <Typography variant="h5" sx={{ color: '#16a34a' }}>
-                  {approvedClaims.length}
-                </Typography>
-                <Typography variant="body2" color="text.secondary">
-                  Approved
-                </Typography>
-              </CardContent>
-            </Card>
-          </Grid>
-          <Grid item xs={6} sm={3}>
-            <Card>
-              <CardContent sx={{ textAlign: 'center' }}>
-                <Typography variant="h5" sx={{ color: '#dc2626' }}>
-                  {rejectedClaims.length}
-                </Typography>
-                <Typography variant="body2" color="text.secondary">
-                  Rejected
-                </Typography>
-              </CardContent>
-            </Card>
-          </Grid>
-        </Grid>
-
-        {/* Pending Alert */}
-        {pendingClaims.length > 0 && (
-          <Alert
-            icon={<Clock size={20} />}
-            severity="warning"
-            sx={{
-              bgcolor: 'rgba(245, 158, 11, 0.1)',
-              border: '1px solid rgba(245, 158, 11, 0.2)',
-            }}
-          >
-            You have {pendingClaims.length} pending {pendingClaims.length === 1 ? 'claim' : 'claims'} awaiting your review
-          </Alert>
-        )}
-
-        {/* Claims Tabs */}
-        <Card>
-          <CardContent>
-            <Tabs
-              value={activeTab}
-              onChange={(_, newValue) => setActiveTab(newValue)}
-              sx={{ borderBottom: 1, borderColor: 'divider', mb: 3 }}
-            >
-              <Tab
-                label={
-                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                    Pending
-                    <Chip label={pendingClaims.length} size="small" color="secondary" />
-                  </Box>
-                }
-              />
-              <Tab
-                label={
-                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                    Approved
-                    <Chip label={approvedClaims.length} size="small" color="secondary" />
-                  </Box>
-                }
-              />
-              <Tab
-                label={
-                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                    Rejected
-                    <Chip label={rejectedClaims.length} size="small" color="secondary" />
-                  </Box>
-                }
-              />
-            </Tabs>
-
-            {/* Tab Content */}
-            {activeTab === 0 && (
-              <>
-                {pendingClaims.length === 0 ? (
-                  <Box sx={{ textAlign: 'center', py: 6 }}>
-                    <Clock size={48} color="#737373" style={{ marginBottom: 16 }} />
-                    <Typography variant="body1" color="text.secondary">
-                      No pending claims to review
-                    </Typography>
-                  </Box>
-                ) : (
-                  pendingClaims.map(renderClaimCard)
-                )}
-              </>
-            )}
-
-            {activeTab === 1 && (
-              <>
-                {approvedClaims.length === 0 ? (
-                  <Box sx={{ textAlign: 'center', py: 6 }}>
-                    <CheckCircle size={48} color="#737373" style={{ marginBottom: 16 }} />
-                    <Typography variant="body1" color="text.secondary">
-                      No approved claims yet
-                    </Typography>
-                  </Box>
-                ) : (
-                  approvedClaims.map(renderClaimCard)
-                )}
-              </>
-            )}
-
-            {activeTab === 2 && (
-              <>
-                {rejectedClaims.length === 0 ? (
-                  <Box sx={{ textAlign: 'center', py: 6 }}>
-                    <XCircle size={48} color="#737373" style={{ marginBottom: 16 }} />
-                    <Typography variant="body1" color="text.secondary">
-                      No rejected claims
-                    </Typography>
-                  </Box>
-                ) : (
-                  rejectedClaims.map(renderClaimCard)
-                )}
-              </>
-            )}
-          </CardContent>
-        </Card>
-
-        {/* Reject Dialog */}
-        <Dialog open={rejectDialogOpen} onClose={() => setRejectDialogOpen(false)} maxWidth="sm" fullWidth>
-          <DialogTitle>Reject Claim</DialogTitle>
-          <DialogContent>
-            <Alert severity="warning" sx={{ mb: 2 }}>
-              Please provide a reason for rejecting this claim. This will be shared with the claimant.
-            </Alert>
-            <TextField
-              fullWidth
-              multiline
-              rows={4}
-              label="Rejection Reason"
-              value={rejectReason}
-              onChange={(e) => setRejectReason(e.target.value)}
-              placeholder="e.g., The description doesn't match the item, Unable to verify ownership..."
-              required
-            />
-          </DialogContent>
-          <DialogActions>
-            <Button onClick={() => setRejectDialogOpen(false)}>Cancel</Button>
-            <Button
-              onClick={confirmReject}
-              variant="contained"
-              color="error"
-              disabled={!rejectReason.trim()}
-            >
-              Reject Claim
-            </Button>
-          </DialogActions>
-        </Dialog>
-
-        {/* Details Dialog */}
-        <Dialog open={detailsDialogOpen} onClose={() => setDetailsDialogOpen(false)} maxWidth="md" fullWidth>
-          <DialogTitle>Claim Details</DialogTitle>
-          <DialogContent>
-            {selectedClaim && (
-              <Box sx={{ display: 'flex', gap: 3, flexDirection: { xs: 'column', md: 'row' } }}>
-                {/* Item Details */}
-                <Box sx={{ flex: 1 }}>
-                  <Typography variant="h6" gutterBottom>
-                    Item Information
-                  </Typography>
-                  {(() => {
-                    const item = getItemForClaim(selectedClaim);
-                    if (!item) return <Typography>Item not found</Typography>;
-                    return (
-                      <ItemCard item={item} onClaim={() => {}} showClaimButton={false} />
-                    );
-                  })()}
-                </Box>
-
-                {/* Claim Details */}
-                <Box sx={{ flex: 1 }}>
-                  <Typography variant="h6" gutterBottom>
-                    Claim Information
-                  </Typography>
-                  <Card variant="outlined">
-                    <CardContent>
-                      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                        <Box>
-                          <Typography variant="caption" color="text.secondary">
-                            Claimant
-                          </Typography>
-                          <Typography variant="body1">{selectedClaim.claimantName}</Typography>
-                          <Typography variant="body2" color="text.secondary">
-                            {selectedClaim.claimantEmail}
-                          </Typography>
-                        </Box>
-                        <Box>
-                          <Typography variant="caption" color="text.secondary">
-                            Contact Information
-                          </Typography>
-                          <Typography variant="body1">{selectedClaim.contactInfo}</Typography>
-                        </Box>
-                        <Box>
-                          <Typography variant="caption" color="text.secondary">
-                            Verification Answer
-                          </Typography>
-                          <Typography variant="body1">{selectedClaim.answer}</Typography>
-                        </Box>
-                        <Box>
-                          <Typography variant="caption" color="text.secondary">
-                            Submitted
-                          </Typography>
-                          <Typography variant="body1">
-                            {new Date(selectedClaim.createdAt).toLocaleString()}
-                          </Typography>
-                        </Box>
-                        <Box>
-                          <Typography variant="caption" color="text.secondary">
-                            Status
-                          </Typography>
-                          <Box sx={{ mt: 0.5 }}>
-                            <Chip
-                              label={selectedClaim.status}
-                              color={
-                                selectedClaim.status === 'pending'
-                                  ? 'warning'
-                                  : selectedClaim.status === 'approved'
-                                  ? 'success'
-                                  : 'error'
-                              }
-                            />
-                          </Box>
-                        </Box>
-                      </Box>
-                    </CardContent>
-                  </Card>
+      {/* Main Tabs */}
+      <Box sx={{ borderBottom: 1, borderColor: 'divider', mb: 4 }}>
+        <Tabs
+          value={mainTab}
+          onChange={(_, v) => setMainTab(v)}
+          sx={{
+            '& .MuiTab-root': {
+              textTransform: 'none',
+              fontSize: '1rem',
+              fontWeight: 500,
+              color: '#737373',
+              minHeight: 48,
+            },
+            '& .Mui-selected': {
+              color: '#800020 !important',
+            },
+            '& .MuiTabs-indicator': {
+              backgroundColor: '#800020',
+              height: 2,
+            },
+          }}
+        >
+          <Tab
+            label={
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                Claims on My Items
+                <Box sx={{
+                  bgcolor: '#f59e0b',
+                  color: 'white',
+                  borderRadius: 1,
+                  px: 0.8,
+                  py: 0.2,
+                  fontSize: '0.75rem',
+                  fontWeight: 'bold'
+                }}>
+                  {incomingPending.length}
                 </Box>
               </Box>
-            )}
-          </DialogContent>
-          <DialogActions>
-            <Button onClick={() => setDetailsDialogOpen(false)}>Close</Button>
-          </DialogActions>
-        </Dialog>
+            }
+          />
+          <Tab label="My Claims" />
+        </Tabs>
       </Box>
+
+      {/* Tab Content */}
+      <CustomTabPanel value={mainTab} index={0}>
+        <Box sx={{ borderBottom: 1, borderColor: 'divider', mb: 3 }}>
+          <Tabs value={incomingTab} onChange={(_, v) => setIncomingTab(v)}>
+            <Tab label={`Pending (${incomingPending.length})`} />
+            <Tab label={`Approved (${incomingApproved.length})`} />
+            <Tab label={`Rejected (${incomingRejected.length})`} />
+          </Tabs>
+        </Box>
+
+        {/* Pending Section */}
+        {incomingTab === 0 && (
+          <Box sx={{ mb: 6 }}>
+            {incomingPending.length === 0 ? (
+              <Typography color="text.secondary" sx={{ fontStyle: 'italic' }}>No pending claims.</Typography>
+            ) : (
+              incomingPending.map(renderIncomingClaimCard)
+            )}
+          </Box>
+        )}
+
+        {/* Approved Section */}
+        {incomingTab === 1 && (
+          <Box sx={{ mb: 6 }}>
+            {incomingApproved.length === 0 ? (
+              <Typography color="text.secondary" sx={{ fontStyle: 'italic' }}>No approved claims.</Typography>
+            ) : (
+              incomingApproved.map(renderIncomingClaimCard)
+            )}
+          </Box>
+        )}
+
+        {/* Rejected Section */}
+        {incomingTab === 2 && (
+          <Box sx={{ mb: 6 }}>
+            {incomingRejected.length === 0 ? (
+              <Typography color="text.secondary" sx={{ fontStyle: 'italic' }}>No rejected claims.</Typography>
+            ) : (
+              incomingRejected.map(renderIncomingClaimCard)
+            )}
+          </Box>
+        )}
+      </CustomTabPanel>
+
+      <CustomTabPanel value={mainTab} index={1}>
+        <Box sx={{ borderBottom: 1, borderColor: 'divider', mb: 3 }}>
+          <Tabs value={outgoingTab} onChange={(_, v) => setOutgoingTab(v)}>
+            <Tab label={`Pending (${outgoingPending.length})`} />
+            <Tab label={`Approved (${outgoingApproved.length})`} />
+            <Tab label={`Rejected (${outgoingRejected.length})`} />
+          </Tabs>
+        </Box>
+
+        {/* Pending Section */}
+        {outgoingTab === 0 && (
+          <Box sx={{ mb: 6 }}>
+            {outgoingPending.length === 0 ? (
+              <Typography color="text.secondary" sx={{ fontStyle: 'italic' }}>No pending claims.</Typography>
+            ) : (
+              outgoingPending.map(renderOutgoingClaimCard)
+            )}
+          </Box>
+        )}
+
+        {/* Approved Section */}
+        {outgoingTab === 1 && (
+          <Box sx={{ mb: 6 }}>
+            {outgoingApproved.length === 0 ? (
+              <Typography color="text.secondary" sx={{ fontStyle: 'italic' }}>No approved claims.</Typography>
+            ) : (
+              outgoingApproved.map(renderOutgoingClaimCard)
+            )}
+          </Box>
+        )}
+
+        {/* Rejected Section */}
+        {outgoingTab === 2 && (
+          <Box sx={{ mb: 6 }}>
+            {outgoingRejected.length === 0 ? (
+              <Typography color="text.secondary" sx={{ fontStyle: 'italic' }}>No rejected claims.</Typography>
+            ) : (
+              outgoingRejected.map(renderOutgoingClaimCard)
+            )}
+          </Box>
+        )}
+      </CustomTabPanel>
+
+      {/* Reject Dialog */}
+      <Dialog open={rejectDialogOpen} onClose={() => setRejectDialogOpen(false)} maxWidth="sm" fullWidth>
+        <DialogTitle>Reject Claim</DialogTitle>
+        <DialogContent>
+          <Alert severity="warning" sx={{ mb: 2 }}>
+            Please provide a reason for rejecting this claim. This will be shared with the claimant.
+          </Alert>
+          <TextField
+            fullWidth
+            multiline
+            rows={4}
+            label="Rejection Reason"
+            value={rejectReason}
+            onChange={(e) => setRejectReason(e.target.value)}
+            placeholder="e.g., The description doesn't match the item, Unable to verify ownership..."
+            required
+          />
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setRejectDialogOpen(false)}>Cancel</Button>
+          <Button
+            onClick={confirmReject}
+            variant="contained"
+            color="error"
+            disabled={!rejectReason.trim()}
+          >
+            Reject Claim
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      {/* Details Dialog */}
+      <Dialog open={detailsDialogOpen} onClose={() => setDetailsDialogOpen(false)} maxWidth="md" fullWidth>
+        <DialogTitle>Claim Details</DialogTitle>
+        <DialogContent>
+          {selectedClaim && (
+            <Box sx={{ display: 'flex', gap: 3, flexDirection: { xs: 'column', md: 'row' } }}>
+              {/* Item Details */}
+              <Box sx={{ flex: 1 }}>
+                <Typography variant="h6" gutterBottom>
+                  Item Information
+                </Typography>
+                {(() => {
+                  const item = getItemForClaim(selectedClaim);
+                  if (!item) return <Typography>Item not found</Typography>;
+                  return (
+                    <ItemCard item={item} onClaim={() => { }} showClaimButton={false} />
+                  );
+                })()}
+              </Box>
+
+              {/* Claim Details */}
+              <Box sx={{ flex: 1 }}>
+                <Typography variant="h6" gutterBottom>
+                  Claim Information
+                </Typography>
+                <Card variant="outlined">
+                  <CardContent>
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                      <Box>
+                        <Typography variant="caption" color="text.secondary">
+                          Claimant
+                        </Typography>
+                        <Typography variant="body1">{selectedClaim.claimantName}</Typography>
+                        <Typography variant="body2" color="text.secondary">
+                          {selectedClaim.claimantEmail}
+                        </Typography>
+                      </Box>
+                      <Box>
+                        <Typography variant="caption" color="text.secondary">
+                          Contact Information
+                        </Typography>
+                        <Typography variant="body1">{selectedClaim.contactInfo}</Typography>
+                      </Box>
+                      <Box>
+                        <Typography variant="caption" color="text.secondary">
+                          Verification Answer
+                        </Typography>
+                        <Typography variant="body1">{selectedClaim.answer}</Typography>
+                      </Box>
+                      <Box>
+                        <Typography variant="caption" color="text.secondary">
+                          Submitted
+                        </Typography>
+                        <Typography variant="body1">
+                          {new Date(selectedClaim.createdAt).toLocaleString()}
+                        </Typography>
+                      </Box>
+                      <Box>
+                        <Typography variant="caption" color="text.secondary">
+                          Status
+                        </Typography>
+                        <Box sx={{ mt: 0.5 }}>
+                          <Chip
+                            label={selectedClaim.status}
+                            color={
+                              selectedClaim.status === 'pending'
+                                ? 'warning'
+                                : selectedClaim.status === 'approved'
+                                  ? 'success'
+                                  : 'error'
+                            }
+                          />
+                        </Box>
+                      </Box>
+                    </Box>
+                  </CardContent>
+                </Card>
+              </Box>
+            </Box>
+          )}
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setDetailsDialogOpen(false)}>Close</Button>
+        </DialogActions>
+      </Dialog>
     </Container>
   );
 }
