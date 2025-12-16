@@ -17,7 +17,7 @@ import DialogActions from '@mui/material/DialogActions';
 import Grid from '@mui/material/Grid';
 import IconButton from '@mui/material/IconButton';
 import Divider from '@mui/material/Divider';
-import { ItemCard } from './ItemCard';
+import { ItemCard } from '../common/ItemCard';
 import {
   User as UserIcon,
   Mail,

@@ -8,7 +8,7 @@ import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
 import Grid from '@mui/material/Grid';
 import MenuItem from '@mui/material/MenuItem';
-import { ItemCard } from './ItemCard';
+import { ItemCard } from '../common/ItemCard';
 import { Filter, X } from 'lucide-react';
 
 const categories = [

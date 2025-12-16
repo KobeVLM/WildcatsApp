@@ -14,7 +14,7 @@ import { itemsService, claimsService, adminService, notificationsService } from 
 
 // Import page components
 import { WelcomePage } from './components/pages/WelcomePage';
-import { Navigation } from './components/pages/Navigation';
+import { Navigation } from './components/common/Navigation';
 import { LoginPage } from './components/pages/LoginPage';
 import { RegistrationPage } from './components/pages/RegistrationPage';
 import { HomePage } from './components/pages/HomePage';
@@ -22,7 +22,7 @@ import { ReportItemPage } from './components/pages/ReportItemPage';
 import { SearchPage } from './components/pages/SearchPage';
 import { ProfilePage } from './components/pages/ProfilePage';
 import { AdminPage } from './components/pages/AdminPage';
-import { ClaimDialog } from './components/pages/ClaimDialog';
+import { ClaimDialog } from './components/dialogs/ClaimDialog';
 import { ClaimManagementPage } from './components/pages/ClaimManagementPage';
 
 function AppContent() {

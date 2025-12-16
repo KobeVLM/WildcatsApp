@@ -100,6 +100,11 @@ public class ClaimService {
         claim.setReviewedAt(LocalDateTime.now());
         Claim savedClaim = claimRepository.save(claim);
 
+        // Update item status to CLAIMED so it no longer appears in home/search pages
+        Item item = claim.getItem();
+        item.setStatus(ItemStatus.CLAIMED);
+        itemRepository.save(item);
+
         // Notify claimant
         notificationService.sendNotification(
                 claim.getClaimant(),

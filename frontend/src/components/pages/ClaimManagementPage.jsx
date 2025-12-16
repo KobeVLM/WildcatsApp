@@ -16,7 +16,7 @@ import DialogActions from '@mui/material/DialogActions';
 import TextField from '@mui/material/TextField';
 import Divider from '@mui/material/Divider';
 import Alert from '@mui/material/Alert';
-import { ItemCard } from './ItemCard';
+import { ItemCard } from '../common/ItemCard';
 import {
   CheckCircle,
   XCircle,

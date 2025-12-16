@@ -7,7 +7,7 @@ import CardContent from '@mui/material/CardContent';
 import Button from '@mui/material/Button';
 import Grid from '@mui/material/Grid';
 import { AlertCircle, CheckCircle, ArrowLeft } from 'lucide-react';
-import { ReportForm } from './ReportForm';
+import { ReportForm } from '../forms/ReportForm';
 
 export function ReportItemPage({ onSubmit, userEmail }) {
   const [selectedType, setSelectedType] = useState(null);

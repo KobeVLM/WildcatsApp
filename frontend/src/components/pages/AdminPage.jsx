@@ -15,7 +15,7 @@ import DialogTitle from '@mui/material/DialogTitle';
 import DialogContent from '@mui/material/DialogContent';
 import DialogContentText from '@mui/material/DialogContentText';
 import DialogActions from '@mui/material/DialogActions';
-import { ItemCard } from './ItemCard';
+import { ItemCard } from '../common/ItemCard';
 import { UserManagementPage } from './UserManagementPage';
 import { Shield, CheckCircle, XCircle, Clock, Users } from 'lucide-react';
 

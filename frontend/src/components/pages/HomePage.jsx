@@ -10,7 +10,7 @@ import Grid from '@mui/material/Grid';
 import Paper from '@mui/material/Paper';
 import InputAdornment from '@mui/material/InputAdornment';
 import Alert from '@mui/material/Alert';
-import { ItemCard } from './ItemCard';
+import { ItemCard } from '../common/ItemCard';
 import { Search, TrendingUp } from 'lucide-react';
 
 export function HomePage({ items, onClaim, onDelete, currentUserEmail }) {
